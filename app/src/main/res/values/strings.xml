@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sticker Maker</string>
+    <string name="packs_title">Paket Stiker Saya</string>
+    <string name="pack_title">%1$s (%2$d stiker)</string>
+    <string name="pack_info">%1$s • %2$d stiker</string>
+    <string name="create_pack">Buat Paket Baru</string>
+    <string name="create">Buat</string>
+    <string name="cancel">Batal</string>
+    <string name="delete">Hapus</string>
+    <string name="save">Simpan</string>
+    <string name="add_sticker">Tambah Stiker dari Galeri</string>
+    <string name="add_to_whatsapp">Tambah ke WhatsApp</string>
+    <string name="sound_guide_button">Tambah Suara — Panduan</string>
+    <string name="back_to_packs">← Kembali ke Paket</string>
+    <string name="pack_name_hint">Nama paket</string>
+    <string name="publisher_hint">Nama pembuat (publisher)</string>
+    <string name="pick_tray">Pilih Gambar Tray (ikon paket)</string>
+    <string name="tray_optional">Opsional. Kalau kosong, dipakai ikon senyum bawaan. Tray diubah jadi WebP 96x96.</string>
+    <string name="default_publisher">Sticker Maker</string>
+    <string name="name_required">Nama paket wajib diisi.</string>
+    <string name="tray_picked">Gambar tray dipilih.</string>
+    <string name="tray_too_big">Gambar tray gagal diproses (terlalu besar / tidak terbaca).</string>
+    <string name="sticker_failed">Gambar gagal diproses jadi stiker 512x512 WebP.</string>
+    <string name="pack_full">Paket sudah penuh: maks %1$d stiker per paket (aturan WhatsApp).</string>
+    <string name="pack_empty">Paket masih kosong — tambah stiker dulu.</string>
+    <string name="delete_pack_title">Hapus paket?</string>
+    <string name="delete_pack_msg">Paket "%1$s" beserta semua stikernya akan dihapus dari aplikasi ini.</string>
+    <string name="edit_emoji">Emoji stiker (pisah dengan spasi)</string>
+    <string name="whatsapp_missing">WhatsApp belum terpasang di perangkat ini.</string>
+    <string name="whatsapp_open_failed">Tidak bisa membuka WhatsApp. Pastikan WhatsApp versi terbaru terpasang.</string>
+    <string name="tray_desc">Ikon paket</string>
+    <string name="sticker_desc">Stiker</string>
+    <string name="sound_guide_title">Tambah Suara ke Stiker</string>
+    <string name="understood">Mengerti</string>
+    <string name="sound_guide_text">Jujur dulu: import paket stiker resmi WhatsApp TIDAK bisa membawa suara. Skema import pihak ketiga hanya berisi gambar WebP (512x512) — tidak ada kolom audio sama sekali. Ini terbukti dari analisis statis WhatsApp 2.26.47.82: stiker bersuara di WhatsApp adalah gambar WebP + klip audio Opus terpisah, dan suara hanya bisa ditempel di dalam WhatsApp.\n\nCara menambah suara setelah stiker diimport:\n\n1. Tekan "Tambah ke WhatsApp", lalu konfirmasi paketnya di WhatsApp.\n2. Buka chat, kirim stikernya, lalu ketuk stiker yang terkirim (atau buka stiker dari favorit).\n3. Pilih "Tambah suara" / ikon speaker — sound sheet WhatsApp terbuka.\n4. Rekam suara, import file audio, atau potong klip (clip) di sana. WhatsApp mengubahnya jadi Opus dan menempelkannya ke stiker.\n\nCatatan:\n• Stiker bersuara tidak bisa dikirim ke Channel.\n• Audio yang diimport harus lolos cek format &amp; batas ukuran WhatsApp.\n• Belum terverifikasi apakah stiker hasil import pihak ketiga selalu bisa ditempeli suara, atau hanya stiker yang dibuat di dalam WhatsApp — kalau tombol suaranya tidak muncul, itu batasan WhatsApp, bukan aplikasi ini.</string>
+</resources>
