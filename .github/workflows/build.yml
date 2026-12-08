@@ -1,12 +1,15 @@
 name: Build debug APK
 
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
+
 permissions:
   contents: write
+
 
 jobs:
   build:
@@ -14,11 +17,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+
 
       # Runner ubuntu-latest sudah membawa Android SDK (ANDROID_HOME).
       # setup-android@v3 gagal di CI karena sdkmanager minta accept
@@ -30,15 +35,18 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-35" "build-tools;35.0.0"
 
+
       # gradlew kehilangan bit executable saat upload via web UI
       # (mode 100644 di remote) — ./gradlew gagal exit 126 tanpa ini.
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+
       # Keystore rilis disimpan di GitHub Secrets (KEYSTORE_BASE64,
       # KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) — tidak ada di repo.
       - name: Decode release keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/release.keystore
+
 
       - name: Build release APK
         run: ./gradlew assembleRelease --stacktrace
@@ -48,12 +56,18 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
+
+      - name: Rename release APK
+        run: mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/StickerMaker-v1.0.${{ github.run_number }}.apk
+
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/apk/release/StickerMaker-v1.0.${{ github.run_number }}.apk
           if-no-files-found: error
+
 
   release:
     needs: build
@@ -65,11 +79,13 @@ jobs:
         with:
           name: app-release
           path: apk
-
-      - name: Auto release
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Sticker Maker v1.0.${{ github.run_number }}
-          generate_release_notes: true
-          files: apk/app-release.apk
+          name: StickerMaker v1.0.${{ github.run_number }}
+          files: apk/StickerMaker-v1.0.${{ github.run_number }}.apk
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
