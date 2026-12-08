@@ -17,3 +17,5 @@ build-manual/debug.keystore
 .idea/
 *.iml
 .DS_Store
+*.keystore
+*.jks
