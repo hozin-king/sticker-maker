@@ -107,11 +107,62 @@ Bukti dari dump WhatsApp 2.26.47.82 (analisis statis, laporan
   Database WhatsApp menyimpan stiker pihak ketiga sebagai
   `image/webp` tanpa kolom audio.
 
-Jadi aplikasi ini **hanya** membuat dan mengimport bagian gambarnya.
-Suara ditambah di dalam WhatsApp sesudahnya — ada layar panduan
-**"Tambah Suara — Panduan"** di dalam aplikasi yang menjelaskan
-langkahnya: kirim stiker, ketuk stiker, buka sound sheet WhatsApp,
-rekam / import / potong klip audio di sana.
+Jadi aplikasi ini **hanya** membuat dan mengimport bagian gambarnya
+lewat jalur resmi. Suara ditambah di dalam WhatsApp sesudahnya — ada
+layar panduan **"Tambah Suara — Panduan"** di dalam aplikasi yang
+menjelaskan langkahnya: kirim stiker, ketuk stiker, buka sound sheet
+WhatsApp, rekam / import / potong klip audio di sana.
+
+## Stiker bersuara (v1.1.0) — pasangan WebP + Opus di aplikasi
+
+Sejak v1.1.0, tiap stiker bisa ditempeli suara **di aplikasi ini**,
+tapi tetap dengan batas yang sama: suara **tidak** ikut lewat import
+resmi. Yang disimpan adalah pasangan: WebP 512x512 + klip Opus
+(Ogg/Opus, 48 kHz, 32 kbps, maks 30 detik).
+
+- **Tambah dari video:** tombol Tambah Stiker → "Video bersuara
+  (frame + suara)". Frame pertama video jadi gambar stiker, trek
+  audionya di-encode jadi Opus. Video tanpa audio tetap ditambah
+  sebagai stiker biasa.
+- **Tempel ke stiker yang ada:** ketuk lencana 🔊/🔇 di baris stiker,
+  pilih file audio dari galeri. Lencana menunjukkan 🔊 + durasi bila
+  stiker sudah bersuara.
+- **Cara kerja encode (tanpa FFmpeg):** `AudioUtils.kt` memakai
+  `MediaExtractor` + `MediaCodec`: decode audio sumber ke PCM,
+  resample ke 48 kHz (interpolasi linear), encode ke Opus lewat
+  MediaCodec `"audio/opus"`, lalu bungkus jadi Ogg/Opus lewat
+  `OggOpus.kt` (penulis container Ogg minimal, RFC 7845: OpusHead +
+  OpusTags + paket audio, CRC-32 Ogg). `OggOpus` murni Kotlin dan
+  sudah diuji di JVM (CRC tabel vs bitwise, batas segmen 255/300/510,
+  stream 1500 paket, stream kosong — semua lolos).
+- **Penyimpanan:** kolom tambahan aplikasi sendiri di `metadata.json`
+  (`audio_file`, `audio_duration_ms`) + file `.opus` di folder pack.
+  `StickerContentProvider` tidak membaca/mengirim kolom ini — import
+  resmi tetap WebP saja, seperti biasa.
+- **Ekspor pasangan:** tombol "Ekspor" di stiker bersuara menyimpan
+  `.zip` berisi `<nama>.webp` + `<nama>.opus` + `README.txt` lewat
+  pemilih dokumen sistem. README menjelaskan bahwa pasangan ini
+  hanya bersuara kalau dikirim lewat bot stiker suara.
+- **Kirim lewat bot:** stiker bersuara dikirim sebagai
+  `StickerMessage` biasa + `AudioMessage` lengkap di protobuf
+  field 26 (tag 210) — mekanisme dari
+  `whatsapp-sound-sticker-bot`
+  (`github.com/DavidRamirez206/whatsapp-sound-sticker-bot`,
+  Baileys + FFmpeg, `src/sticker-audio-patch.js`). Kirim video
+  sumber ke nomor bot dengan caption `!a`. Bot memakai klien
+  WhatsApp tidak resmi — akun bisa di-ban, pakai nomor kedua.
+  Aplikasi ini sendiri TIDAK mengirim lewat protokol WhatsApp.
+
+Batasan yang dinyatakan apa adanya:
+- **WebP di sini STATIS.** Android tidak punya encoder WebP animasi
+  publik (`Bitmap.compress` hanya menulis WebP statis). Bot memakai
+  FFmpeg/libwebp untuk WebP animasi — itu tidak bisa dibuat aplikasi
+  ini. Pasangan yang diekspor = WebP statis + Opus.
+- Audio dipotong maks 30 detik; kalau HP tidak punya encoder Opus,
+  penempelan suara ditolak dengan pesan, bukan crash.
+- Granule position paket Opus dihitung dari jumlah sampel
+  (frame 20 ms = 960 sampel), bukan dari timestamp persis seperti
+  FFmpeg — cukup untuk pemutaran/durasi.
 
 Yang masih belum terverifikasi (jangan diasumsikan):
 - Apakah stiker hasil import pihak ketiga selalu bisa ditempeli suara
