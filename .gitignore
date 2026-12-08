@@ -19,3 +19,4 @@ build-manual/debug.keystore
 .DS_Store
 *.keystore
 *.jks
+*.idsig
