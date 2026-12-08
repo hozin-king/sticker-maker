@@ -67,6 +67,13 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        // Latar animasi hujan + awan (seperti video cuaca referensi).
+        // Mode RAIN (tanpa kilat) + intensity rendah, dibalik scrim
+        // terang di layout supaya daftar tetap terbaca.
+        val background = findViewById<WeatherBackgroundView>(R.id.background)
+        background.mode = WeatherBackgroundView.Mode.RAIN
+        background.intensity = 0.6f
+
         recyclerView = findViewById(R.id.recycler)
         titleView = findViewById(R.id.title)
         btnAdd = findViewById(R.id.btn_add)
