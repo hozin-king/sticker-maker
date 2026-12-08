@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Baris stiker: gambar, emoji (ketuk untuk ubah), lencana suara
+     (🔊 bila ada Opus + durasi, 🔇 bila belum — ketuk untuk tempel /
+     ganti / hapus suara), tombol Ekspor (hanya bila bersuara),
+     tombol Hapus. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -21,11 +25,32 @@
         android:layout_weight="1"
         android:textSize="28sp" />
 
+    <TextView
+        android:id="@+id/sticker_sound"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="4dp"
+        android:contentDescription="@string/sound_badge_desc"
+        android:textSize="22sp" />
+
+    <Button
+        android:id="@+id/sticker_export"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="4dp"
+        android:text="@string/export_button"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
     <Button
         android:id="@+id/sticker_delete"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
-        android:text="@string/delete" />
+        android:layout_marginStart="4dp"
+        android:text="@string/delete"
+        android:textSize="12sp" />
 
 </LinearLayout>
