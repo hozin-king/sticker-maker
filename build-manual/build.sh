@@ -92,7 +92,7 @@ $AAPT2 link -o $W/app-unaligned.apk \
   -I $ANDROID_JAR \
   --auto-add-overlay \
   --java $W/gen \
-  --min-sdk-version 24 --target-sdk-version 35 --version-code 1 --version-name 1.0.0 \
+  --min-sdk-version 24 --target-sdk-version 35 --version-code 2 --version-name 1.1.0 \
   "${RES_ARGS[@]}"
 echo "--- R.java ---"; find $W/gen -name 'R.java' | head
 
