@@ -12,13 +12,24 @@ import java.util.UUID
  * Format metadata (metadata.json) mengikuti skema pack resmi WhatsApp:
  * identifier / name / publisher / tray_image_file /
  * stickers[] { image_file, emojis[] }.
- * Tidak ada kolom audio di skema ini — jalur import resmi memang
+ * Tidak ada kolom audio di skema resmi — jalur import resmi memang
  * image/webp saja (lihat README.md, bukti dari dump WA 2.26.47.82).
+ *
+ * Suara disimpan sebagai kolom TAMBAHAN aplikasi ini sendiri
+ * ("audio_file", "audio_duration_ms") di metadata.json. Kolom ini
+ * TIDAK dibaca/dikirim StickerContentProvider — provider hanya
+ * menyajikan image_file + emojis sesuai skema resmi — jadi import
+ * resmi tetap jalan seperti biasa dan tetap bisu. File .opus
+ * disimpan berdampingan dengan .webp di folder pack yang sama.
  */
 data class StickerEntry(
     val imageFile: String,
     val emojis: List<String>,
-)
+    val audioFile: String? = null,
+    val audioDurationMs: Long = 0,
+) {
+    val hasSound: Boolean get() = audioFile != null
+}
 
 data class StickerPack(
     val identifier: String,
@@ -74,7 +85,15 @@ object PackStore {
                 val emojis = mutableListOf<String>()
                 val eArr = s.optJSONArray("emojis") ?: JSONArray()
                 for (j in 0 until eArr.length()) emojis.add(eArr.getString(j))
-                stickers.add(StickerEntry(s.getString("image_file"), emojis))
+                stickers.add(
+                    StickerEntry(
+                        s.getString("image_file"),
+                        emojis,
+                        // Kolom tambahan aplikasi ini; metadata lama tidak punya -> null.
+                        s.optString("audio_file").takeIf { it.isNotEmpty() },
+                        s.optLong("audio_duration_ms", 0),
+                    ),
+                )
             }
             StickerPack(
                 identifier = json.getString("identifier"),
@@ -103,6 +122,11 @@ object PackStore {
                 arr.put(JSONObject().apply {
                     put("image_file", s.imageFile)
                     put("emojis", JSONArray(s.emojis))
+                    // Kolom tambahan aplikasi ini; provider resmi tidak membacanya.
+                    if (s.audioFile != null) {
+                        put("audio_file", s.audioFile)
+                        put("audio_duration_ms", s.audioDurationMs)
+                    }
                 })
             }
             put("stickers", arr)
@@ -120,6 +144,8 @@ object PackStore {
         pack: StickerPack,
         webpBytes: ByteArray,
         emojis: List<String> = listOf("\uD83D\uDE00"),
+        audioBytes: ByteArray? = null,
+        audioDurationMs: Long = 0,
     ): StickerPack? {
         if (pack.stickers.size >= MAX_STICKERS_PER_PACK) return null
         val dir = packDir(context, pack.identifier).apply { mkdirs() }
@@ -128,13 +154,58 @@ object PackStore {
             fileName = UUID.randomUUID().toString().take(8) + ".webp"
         } while (File(dir, fileName).exists())
         File(dir, fileName).writeBytes(webpBytes)
-        val updated = pack.copy(stickers = pack.stickers + StickerEntry(fileName, emojis))
+        var audioFile: String? = null
+        if (audioBytes != null) {
+            audioFile = fileName.substringBeforeLast('.') + ".opus"
+            File(dir, audioFile).writeBytes(audioBytes)
+        }
+        val updated = pack.copy(
+            stickers = pack.stickers + StickerEntry(fileName, emojis, audioFile, audioDurationMs),
+        )
+        savePack(context, updated)
+        return updated
+    }
+
+    /** Tempel (atau ganti) suara Opus pada stiker yang sudah ada. */
+    fun setStickerAudio(
+        context: Context,
+        pack: StickerPack,
+        imageFile: String,
+        opusBytes: ByteArray,
+        audioDurationMs: Long,
+    ): StickerPack {
+        val dir = packDir(context, pack.identifier).apply { mkdirs() }
+        val entry = pack.stickers.firstOrNull { it.imageFile == imageFile }
+            ?: return pack
+        // Hapus file suara lama bila ada, lalu tulis yang baru.
+        entry.audioFile?.let { File(dir, sanitizeFileName(it)).delete() }
+        val audioFile = imageFile.substringBeforeLast('.') + ".opus"
+        File(dir, audioFile).writeBytes(opusBytes)
+        val updated = pack.copy(stickers = pack.stickers.map {
+            if (it.imageFile == imageFile) it.copy(audioFile = audioFile, audioDurationMs = audioDurationMs) else it
+        })
+        savePack(context, updated)
+        return updated
+    }
+
+    /** Hapus suara dari stiker (gambar tetap ada). */
+    fun removeStickerAudio(context: Context, pack: StickerPack, imageFile: String): StickerPack {
+        val dir = packDir(context, pack.identifier)
+        val entry = pack.stickers.firstOrNull { it.imageFile == imageFile }
+            ?: return pack
+        entry.audioFile?.let { File(dir, sanitizeFileName(it)).delete() }
+        val updated = pack.copy(stickers = pack.stickers.map {
+            if (it.imageFile == imageFile) it.copy(audioFile = null, audioDurationMs = 0) else it
+        })
         savePack(context, updated)
         return updated
     }
 
     fun removeSticker(context: Context, pack: StickerPack, imageFile: String): StickerPack {
-        File(packDir(context, pack.identifier), sanitizeFileName(imageFile)).delete()
+        val dir = packDir(context, pack.identifier)
+        val entry = pack.stickers.firstOrNull { it.imageFile == imageFile }
+        File(dir, sanitizeFileName(imageFile)).delete()
+        entry?.audioFile?.let { File(dir, sanitizeFileName(it)).delete() }
         val updated = pack.copy(stickers = pack.stickers.filter { it.imageFile != imageFile })
         savePack(context, updated)
         return updated
